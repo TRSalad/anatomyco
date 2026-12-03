@@ -41,6 +41,11 @@ function ask(title, body, buttons, extra = null) {                              
 }
 const confirmBox = async (title, text, yes = "Oui", no = "Non") => (await ask(title, text, [{ text: no, ghost: true }, { text: yes }])) === 1;
 const info = (title, text) => ask(title, text, ["OK"]);
+// v1.4 : petits éléments de formulaire pour les boîtes de dialogue
+const radio = (name, value, text, sub, checked = false) => h("label", { class: "radio" }, h("input", { type: "radio", name, value, checked }), h("span", {}, h("b", {}, text), sub ? h("small", {}, sub) : null));
+const radioVal = (root, name) => { const r = root.querySelector(`input[name="${name}"]:checked`); return r ? r.value : null; };
+async function askText(title, text, value = "", okText = "OK") { const inp = h("input", { class: "txt", value, maxlength: 80, enterkeyhint: "done" });
+  setTimeout(() => inp.focus(), 50); return (await ask(title, text, [{ text: "Annuler", ghost: true }, { text: okText }], inp)) === 1 ? inp.value : null; }
 let _toastT = null;
 function toast(text, ms = 3200) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = h("div", { class: "toast" }, text); document.body.append(t); clearTimeout(_toastT); _toastT = setTimeout(() => t.remove(), ms); }
 function bubble(el, text) { if (!text) return; document.querySelectorAll(".bubble").forEach(b => b.remove()); const r = el.getBoundingClientRect(), b = h("div", { class: "bubble" }, text); document.body.append(b);

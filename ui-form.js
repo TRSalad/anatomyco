@@ -5,10 +5,11 @@
 const DIALS = new Set(D.DIALS), WIDE = new Set(D.WIDE), CENTER_LAST = new Set(D.CENTER_LAST), PLATE_ROW = new Set(D.PLATE_ROW);
 const blockColors = bid => { const c = D.BLOCK_COLORS[bid]; return { c, soft: mix(c, "#FFFFFF", .86), dark: mix(c, "#000000", .28), d2: mix(c, "#000000", .2) }; };
 
+const CHIP_RO = new ResizeObserver(es => { for (const e of es) { const g = e.target._group; if (g) g._fit(e.contentRect.width); } });
 // ---- Pastilles (choix fermé ; un second appui sur la pastille active la désélectionne ; appui long : aide) ----
 class ChipGroup {
   constructor(key, opts, blk) {
-    this.key = key; this.opts = [...opts]; this.idx = -1; this.blk = blk; this.onchange = null; this.el = h("div", { class: "chips" }); this._build();
+    this.key = key; this.opts = [...opts]; this.idx = -1; this.blk = blk; this.onchange = null; this.el = h("div", { class: "chips" }); this.el._group = this; this._build();
   }
   _icons() { const k = this.key;
     if (k === "chap_forme") return [Object.fromEntries(this.opts.map(o => [o, ["img", capIconURL(o)]])), "under"];
@@ -18,20 +19,25 @@ class ChipGroup {
   _build() {
     this.el.innerHTML = ""; const n = this.opts.length, longest = Math.max(1, ...this.opts.map(o => o.length)), [icons, pos] = this._icons(), center = CENTER_LAST.has(this.key), span = center ? 2 : 1;
     let cols; if (Object.keys(icons).length && pos === "under") cols = Math.min(n, n > 8 ? 5 : 4); else { const mx = longest <= 13 ? 5 : longest <= 17 ? 4 : 3, rows = Math.ceil(n / mx); cols = Math.ceil(n / rows); }
-    const rows = Math.ceil(n / cols), bc = blockColors(this.blk), tints = D.DOT_COLORS[this.key] || D.TINT_ONLY[this.key] || {}, emoji = D.EMOJI[this.key] || {}, help = D.HELP[this.key] || {};
-    this.el.style.gridTemplateColumns = `repeat(${cols * span}, minmax(0, 1fr))`; this.el.style.setProperty("--bc", bc.c); this.el.style.setProperty("--bcd", bc.d2); this.el.style.setProperty("--bs", bc.soft); this.el.style.setProperty("--bk", bc.dark);
+    // v1.4 : largeur minimale d'une pastille ; le nombre de colonnes est réduit si la colonne des champs est étroite (voir _fit)
+    this.maxCols = cols; this.minW = Object.keys(icons).length && pos === "under" ? 84 : Math.min(150, 34 + longest * 7.4 + (Object.keys(icons).length || Object.keys(D.EMOJI[this.key] || {}).length ? 22 : 0));
+    const bc = blockColors(this.blk), tints = D.DOT_COLORS[this.key] || D.TINT_ONLY[this.key] || {}, emoji = D.EMOJI[this.key] || {}, help = D.HELP[this.key] || {};
+    this.el.style.setProperty("--bc", bc.c); this.el.style.setProperty("--bcd", bc.d2); this.el.style.setProperty("--bs", bc.soft); this.el.style.setProperty("--bk", bc.dark);
     this.btns = this.opts.map((o, i) => {
       const ic = icons[o], b = h("button", { class: "chip" + (ic && pos === "under" ? " under ico" : "") + (ic && pos === "beside" ? " ico" : "") + (tints[o] ? " tint" : "") + (ic && ic[0] === "soil" ? " tex" : ""), type: "button" });
       if (ic && ic[0] === "img") b.append(h("img", { class: "ci", src: ic[1], alt: "" })); else if (ic && ic[0] === "soil") b.append(h("img", { class: "cs", src: ic[1], alt: "" })); else if (ic && ic[0] === "dot") b.append(h("span", { class: "dotc", style: { background: ic[1], boxShadow: `inset 0 0 0 1.2px ${css(darker(ic[1], 140))}` } }));
       b.append(h("span", { class: "tl" }, (emoji[o] ? emoji[o] + " " : "") + o));
       if (tints[o]) { const t = tints[o]; b.style.setProperty("--tbg", mix(t, "#FFFFFF", .62)); b.style.setProperty("--tbd", mix(t, "#000000", .22)); b.style.setProperty("--tfg", mix(t, "#000000", .62)); }
       if (ic && ic[0] === "soil") b.dataset.tex = soilTextureURL(o, 140, 42);
-      const row = Math.floor(i / cols), col = i % cols, off = center && row === rows - 1 ? cols - (n - cols * (rows - 1)) : 0;
-      b.style.gridColumn = `${col * span + off + 1} / span ${span}`;
       b.addEventListener("click", () => { if (!this.enabled) return; this.setIndex(this.idx === i ? -1 : i, true); });
       if (help[o]) longPress(b, () => bubble(b, help[o])); return b; });
-    this.el.append(...this.btns); this.enabled = true; this._paint();
+    this.el.append(...this.btns); this.enabled = true; this._paint(); this.cols = 0; this._place(cols); CHIP_RO.observe(this.el);
   }
+  _fit(w) { if (w > 0) this._place(Math.max(1, Math.min(this.maxCols, Math.floor((w + 7) / (this.minW + 7))))); }
+  _place(cols) {                                                                         // répartit les pastilles sur « cols » colonnes (dernière ligne centrée si demandé)
+    if (cols === this.cols) return; this.cols = cols; const n = this.btns.length, center = CENTER_LAST.has(this.key), span = center ? 2 : 1, rows = Math.ceil(n / cols);
+    this.el.style.gridTemplateColumns = `repeat(${cols * span}, minmax(0, 1fr))`;
+    this.btns.forEach((b, i) => { const row = Math.floor(i / cols), col = i % cols, off = center && row === rows - 1 ? cols - (n - cols * (rows - 1)) : 0; b.style.gridColumn = `${col * span + off + 1} / span ${span}`; }); }
   _paint() { this.btns.forEach((b, i) => { b.classList.toggle("on", i === this.idx); if (b.dataset.tex) b.style.backgroundImage = i === this.idx ? `url(${b.dataset.tex})` : ""; }); }
   get() { return this.idx >= 0 ? this.opts[this.idx] : ""; }
   setIndex(i, user = false) { if (i !== this.idx) { this.idx = i; this._paint(); if (this.onchange) this.onchange(user); } }
@@ -44,7 +50,7 @@ class ChipGroup {
 class Dial {
   constructor(kind) {
     this.kind = kind; this.idx = -1; this.hover = -1; this.R = 108; this.r = 60; this.onchange = null; this.enabled = true; this.N = kind === "saison" ? 12 : 24;
-    this.cv = h("canvas", { width: 480, height: 480, style: { width: "240px", height: "240px" } }); this.big = h("div", { class: "big" }); this.sub = h("div", { class: "sub" });
+    this.cv = h("canvas", { width: 480, height: 480, style: { width: "100%", maxWidth: "240px", aspectRatio: "1" } }); this.big = h("div", { class: "big" }); this.sub = h("div", { class: "sub" });
     this.el = h("div", { class: "dials" }, this.cv, this.big, this.sub);
     let drag = false;
     this.cv.addEventListener("pointerdown", e => { if (!this.enabled) return; const i = this._hit(e); if (i < 0) return; this.idx = i === this.idx && this.kind === "saison" ? -1 : (i === this.idx ? -1 : i);
@@ -52,7 +58,7 @@ class Dial {
     this.cv.addEventListener("pointermove", e => { if (!drag) return; const i = this._hit(e); if (i >= 0 && i !== this.idx) { this.idx = i; this._changed(); } });
     this.cv.addEventListener("pointerup", () => drag = false); this.cv.addEventListener("pointercancel", () => drag = false); this.paint();
   }
-  _hit(e) { const r = this.cv.getBoundingClientRect(), dx = e.clientX - r.left - 120, dy = e.clientY - r.top - 120, d = Math.hypot(dx, dy); if (!(this.r - 2 <= d && d <= this.R + 12)) return -1;
+  _hit(e) { const r = this.cv.getBoundingClientRect(), s = 240 / (r.width || 240), dx = (e.clientX - r.left) * s - 120, dy = (e.clientY - r.top) * s - 120, d = Math.hypot(dx, dy); if (!(this.r - 2 <= d && d <= this.R + 12)) return -1;
     const th = ((Math.atan2(dx, -dy) * 180 / Math.PI) % 360 + 360) % 360;
     return this.kind === "saison" ? ((Math.floor(((th + 15) % 360) / 30) - 2) % 12 + 12) % 12 : ((Math.floor(((th + 7.5) % 360) / 15) - 12) % 24 + 24) % 24; }
   _changed() { this.paint(); if (this.onchange) this.onchange(true); }
@@ -164,7 +170,7 @@ class ImageZone {
   constructor(bid, linked, shape, title, scene) {
     this.bid = bid; this.linked = linked; this.shape = shape; this.scene = scene; this.value = null; const [W, H] = D.ZONE_SIZES[shape]; this.W = W; this.H = H;
     this.folder = `${bid}/${scene || (typeof linked === "string" ? linked : "")}`;
-    this.cv = h("canvas", { width: W * 2, height: H * 2, style: { width: W + "px", height: H + "px" } }); this.cap = h("div", { class: "zc" });
+    this.cv = h("canvas", { width: W * 2, height: H * 2, style: { width: "100%", maxWidth: W + "px", aspectRatio: `${W} / ${H}` } }); this.cap = h("div", { class: "zc" });
     this.cv.addEventListener("click", () => this.menu()); this.el = h("div", { class: "zone" }, title ? h("div", { class: "zt" }, title) : null, this.cv, this.cap); this.reset(); }
   reset() { this.scene ? this.showScene({}) : this.showValue(null); }
   _src(value) { const s = slug(value || ""); return UserImg.url(`img:${this.folder}:${s}`) || ((ASSETS[this.folder] || {})[s]) || null; }
@@ -206,12 +212,22 @@ class ImageZone {
 }
 
 // ---- Le formulaire ----
+// ---- v1.4 : menu des sections repliable (réduit aux icônes ; mémorisé sur les grands écrans ; sur écran étroit, il s'ouvre par-dessus le formulaire) ----
+const NAV_KEY = "anatomyco_menu", narrowNav = () => innerWidth < 1000;
+function setNavRail(rail, user = false) {
+  document.body.classList.toggle("navrail", rail); document.body.classList.toggle("navfloat", !rail && narrowNav());
+  if (user && !narrowNav()) try { localStorage.setItem(NAV_KEY, rail ? "rail" : "open"); } catch (e) {} }
+function initNavRail() { let pref = null; try { pref = localStorage.getItem(NAV_KEY); } catch (e) {} setNavRail(narrowNav() ? true : pref === "rail"); }
+let _navW = innerWidth; addEventListener("resize", () => { if ((innerWidth < 1000) !== (_navW < 1000)) initNavRail(); _navW = innerWidth; });
+initNavRail();
 class Form {
   constructor(exclude = new Set(), side = true) {
     this.w = {}; this.lab = {}; this.cells = {}; this.zones = {}; this.cards = []; this.counts = {}; this.err = {}; this._busy = true; this._valid = true; this._locked = false; this.listeners = { edited: [], valid: [], count: [] };
     this.blocks = D.BLOCKS.map(([b, t, fl]) => [b, t, fl.filter(f => !exclude.has(f[0]))]);
     this.nav = h("div", { class: "nav" }); this.sumLbl = h("div", { class: "muted" }); this.sumBar = h("i", { style: { width: "0%" } });
-    this.side = h("div", { class: "side" + (side ? "" : " hidden") }, this.nav, h("div", { class: "card sumbox" }, this.sumLbl, h("div", { class: "pbar" }, this.sumBar)));
+    this.navTog = h("button", { class: "navtog", type: "button", onclick: () => setNavRail(!document.body.classList.contains("navrail"), true) }, h("span", { class: "chev" }), h("span", { class: "lbl" }, "Sections"));
+    this.side = h("div", { class: "side" + (side ? "" : " hidden") }, this.navTog, this.nav, h("div", { class: "card sumbox" }, this.sumLbl, h("div", { class: "pbar" }, this.sumBar)));
+    this.plates = {}; this.zoneOf = {};
     this.body = h("div", { class: "blocks" }); this.scroll = h("div", { class: "scroll" }, this.body); this.el = h("div", { class: "form" }, this.side, this.scroll);
     this.navItems = [];
     this.blocks.forEach(([bid, title, fields], bi) => {
@@ -233,25 +249,51 @@ class Form {
         const lab = h("div", { class: "flabel", onclick: () => helpSheet(key) }, label, (D.FIELD_HELP[key] || D.HELP[key]) ? h("span", { class: "q" }, "?") : null); this.lab[key] = lab;
         const errEl = h("div", { class: "muted hidden", style: { color: D.RED, marginTop: "4px" } }); this.err[key] = errEl;
         const wide = WIDE.has(key) || ["m", "img", "txt"].includes(kind) || (kind === "c" && opts.length > 3 && !DIALS.has(key));
-        const cell = h("div", { class: "cell" + (wide ? " wide" : "") }, lab, w.el, errEl); this.cells[key] = cell; grid.append(cell);
+        const cell = h("div", { class: "cell" + (wide ? " wide" : "") }, lab, w.el, errEl); this.cells[key] = cell;
+        if (key === "saison" || key === "heure") { let row = grid.querySelector(".dialrow"); if (!row) grid.append(row = h("div", { class: "dialrow" })); row.append(cell); }   // v1.4 : les deux roues côte à côte
+        else grid.append(cell);
       }
       if (D.IMAGES[bid]) {
-        const row = PLATE_ROW.has(bid), plate = h("div", { class: "plate" + (row ? " row" : ""), style: { background: mix(D.PANEL, bc.c, .08), border: `1px solid ${mix(D.LINE, bc.c, .3)}` } }); this.zones[bid] = [];
-        for (const [linked, shape, ztitle, scene] of D.IMAGES[bid]) { const z = new ImageZone(bid, linked, shape, ztitle, scene); z.redraw = () => this._zonesFor(Array.isArray(linked) ? linked[0] : linked, true); this.zones[bid].push(z); plate.append(z.el); }
-        if (row) { bbody.classList.add("col"); bbody.append(plate); } else bbody.append(plate);
+        const plate = h("div", { class: "plate", style: { background: mix(D.PANEL, bc.c, .08), border: `1px solid ${mix(D.LINE, bc.c, .3)}`, "--bc": bc.c } }), stage = h("div", { class: "stage" }); this.zones[bid] = [];
+        D.IMAGES[bid].forEach(([linked, shape, ztitle, scene], zi) => { const z = new ImageZone(bid, linked, shape, ztitle, scene); z.redraw = () => this._zonesFor(Array.isArray(linked) ? linked[0] : linked, true);
+          this.zones[bid].push(z); stage.append(z.el); for (const k of [].concat(linked)) this.zoneOf[k] = [bid, zi]; });
+        const zs = this.zones[bid], P = this.plates[bid] = { plate, cur: -1, manual: 0, dots: [] };
+        if (zs.length > 1) {
+          P.dots = zs.map((z, i) => h("button", { class: "zdot", type: "button", "aria-label": D.IMAGES[bid][i][2], onclick: () => this.showZone(bid, i, true) }));
+          plate.append(h("div", { class: "zpager" }, h("button", { class: "zarrow", type: "button", "aria-label": "Illustration précédente", onclick: () => this._stepZone(bid, -1) }, "‹"),
+            h("div", { class: "zdots" }, P.dots), h("button", { class: "zarrow", type: "button", "aria-label": "Illustration suivante", onclick: () => this._stepZone(bid, 1) }, "›")));
+          let x0 = null; stage.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });          // balayage horizontal : illustration suivante / précédente
+          stage.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) this._stepZone(bid, dx < 0 ? 1 : -1); }, { passive: true });
+        }
+        plate.append(stage); bbody.classList.add("withplate"); bbody.append(plate); this.showZone(bid, 0);
       }
       this.body.append(card);
       const it = h("div", { class: "navi", style: { "--c": bc.c }, onclick: () => this.goto(bi) }, h("div", { class: "ic", style: { background: bc.soft } }), h("div", { class: "tt" }, h("div", { class: "nm" }, nm), h("div", { class: "tr" }, h("div", { class: "track" }, h("i", { style: { width: "0%" } })), h("span", { class: "n" }, `0/${fields.length}`))));
       this._badge(it.firstChild, bid, 32); this.navItems.push(it); this.nav.append(it);
     });
-    this.scroll.addEventListener("scroll", () => this._spy(), { passive: true }); Bus.on("userimg", () => { this.blocks.forEach(([bid], i) => { this._badge(this.cards[i].querySelector(".badge"), bid, 48); this._badge(this.navItems[i].firstChild, bid, 32); }); this.refreshZones(); });
+    this.scroll.addEventListener("scroll", () => { if (!this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this._spy(); this._follow(); }); }, { passive: true }); Bus.on("userimg", () => { this.blocks.forEach(([bid], i) => { this._badge(this.cards[i].querySelector(".badge"), bid, 48); this._badge(this.navItems[i].firstChild, bid, 32); }); this.refreshZones(); });
     this._busy = false; this.clear(); this._setNav(0);
   }
+  // ---- v1.4 : l'illustration affichée suit le champ en cours (modifié, ou à hauteur de lecture pendant le défilement) ----
+  _visibleZones(bid) { return this.zones[bid].map((z, i) => i).filter(i => !this.zones[bid][i].el.classList.contains("hidden")); }
+  showZone(bid, i, manual = false) { const P = this.plates[bid]; if (!P) return; const vis = this._visibleZones(bid); if (!vis.length) return;
+    if (!vis.includes(i)) i = vis.find(j => j > i) ?? vis[vis.length - 1]; if (manual) P.manual = Date.now(); if (i === P.cur) return; P.cur = i;
+    this.zones[bid].forEach((z, j) => z.el.classList.toggle("off", j !== i)); P.dots.forEach((d, j) => { d.classList.toggle("on", j === i); d.classList.toggle("hidden", !vis.includes(j)); }); }
+  _stepZone(bid, d) { const P = this.plates[bid], vis = this._visibleZones(bid); if (!vis.length) return; const k = vis.indexOf(P.cur); this.showZone(bid, vis[((k < 0 ? 0 : k + d) % vis.length + vis.length) % vis.length], true); }
+  _syncPlates() { for (const bid in this.plates) { const P = this.plates[bid], c = P.cur; P.cur = -1; this.showZone(bid, c < 0 ? 0 : c); } }
+  _follow() {                                                                            // pendant le défilement : illustration du dernier champ illustré passé sous la ligne de lecture
+    const top = this.scroll.getBoundingClientRect().top, line = top + this.scroll.clientHeight * .38, now = Date.now();
+    for (const bid in this.plates) { const P = this.plates[bid]; if (this.zones[bid].length < 2 || now - P.manual < 2500) continue;
+      const card = this.cards[this.blocks.findIndex(b => b[0] === bid)].getBoundingClientRect(); if (card.bottom < top || card.top > line + 200) continue;
+      let best = null; for (const [k, [b, zi]] of Object.entries(this.zoneOf)) { if (b !== bid || !this.cells[k] || this.cells[k].classList.contains("dis")) continue; const y = this.cells[k].getBoundingClientRect().top;
+        if (y <= line && (!best || y > best[0])) best = [y, zi]; }
+      if (best) this.showZone(bid, best[1]); else this.showZone(bid, this._visibleZones(bid)[0]); } }
   _badge(el, bid, s) { const u = blockIcon(bid); el.innerHTML = ""; if (u) el.append(h("img", { src: u, alt: "", style: { width: s + "px", height: s + "px" } })); else el.textContent = D.BLOCK_ICONS[bid]; }
   _suggest(k) { const opts = FIELDS[k][3]; if (FIELDS[k][2] === "m") { const names = new Set(Store.speciesNames()); for (const v of Store.values(k)) v.split(",").map(t => t.trim()).filter(Boolean).forEach(t => names.add(t)); return [...names].sort(bySortKey); }
     const seen = new Set(), out = []; for (const v of opts.concat(Store.values(k).sort(bySortKey))) if (!seen.has(cf(v))) { seen.add(cf(v)); out.push(v); } return out; }
   on(ev, f) { this.listeners[ev].push(f); } _emit(ev, ...a) { for (const f of this.listeners[ev]) f(...a); }
-  goto(i) { this._lock = true; this.scroll.scrollTo({ top: Math.max(0, this.cards[i].offsetTop - 4), behavior: "smooth" }); this._setNav(i); clearTimeout(this._lt); this._lt = setTimeout(() => this._lock = false, 700); }
+  goto(i) { if (document.body.classList.contains("navfloat")) setNavRail(true);      // menu ouvert par-dessus (écran étroit) : refermé après le choix
+    this._lock = true; this.scroll.scrollTo({ top: Math.max(0, this.cards[i].offsetTop - 4), behavior: "smooth" }); this._setNav(i); clearTimeout(this._lt); this._lt = setTimeout(() => this._lock = false, 700); }
   _setNav(i) { this.navItems.forEach((n, k) => n.classList.toggle("on", k === i)); }
   _spy() { if (this._lock) return; const v = this.scroll.scrollTop; let i = 0; this.cards.forEach((c, k) => { if (c.offsetTop - 90 <= v) i = k; }); if (v >= this.scroll.scrollHeight - this.scroll.clientHeight - 2) i = this.cards.length - 1; this._setNav(i); }
   focusField(k) { if (!this.lab[k]) return; const lab = this.lab[k], top = this.cells[k].getBoundingClientRect().top - this.scroll.getBoundingClientRect().top + this.scroll.scrollTop - 40;
@@ -270,6 +312,7 @@ class Form {
     for (const [ctrl, pred, deps] of RULES) { const on = pred(this.text(ctrl));
       for (const d of deps) { if (!this.w[d] || this._on(d) === on) continue; this.cells[d].classList.toggle("dis", !on); this.w[d].setEnabled(on); if (!on) this._put(d, ""); } }
     for (const zs of Object.values(this.zones)) for (const z of zs) if (typeof z.linked === "string" && DEPENDENT.has(z.linked) && this.w[z.linked]) z.el.classList.toggle("hidden", !this._on(z.linked));
+    this._syncPlates();
   }
   _zonesFor(key) { const val = this.text(key);
     for (const z of this.zones[BLOCK_OF[key]] || []) {
@@ -277,6 +320,7 @@ class Form {
       else if (z.linked === key) z.showValue(val || null); } }
   onChange(key, user = true) {
     if (this._busy) return; this._emit("edited"); this.applyRules(); for (const k in this.w) this.mark(k);
+    if (user && this.zoneOf[key]) this.showZone(...this.zoneOf[key], true);                   // v1.4 : montre l'illustration du champ modifié
     this._zonesFor(key); for (const [, , deps] of RULES) for (const d of deps) if (this.w[d] && !this._on(d)) this._zonesFor(d);
     this.refreshNav(); const ok = !this.errors().length; if (ok !== this._valid) { this._valid = ok; this._emit("valid", ok); } }
   refreshNav() {

@@ -128,8 +128,28 @@ function buildData() {
   const D_ = { oid: null, dirty: false, mode: 1 };
   const bRef = h("button", { class: "seg", onclick: () => setMode(1) }), bUnc = h("button", { class: "seg", onclick: () => setMode(0) });
   const search = h("input", { class: "txt", placeholder: "Rechercher une espèce…", oninput: () => reload() }), list = h("div", { class: "list" }), count = h("div", { class: "muted" });
+  const srcSel = h("select", { class: "txt", onchange: async () => { if (!(await guard())) return fillSources(); D_.src = srcSel.value === "*" ? ALL_SRC : srcSel.value === "~" ? MINE_SRC : srcSel.value; D_.dirty = false; reload(); } });   // v1.4
+  const bSrc = h("button", { class: "btn mini ghost", onclick: () => manageSources() }, "Bases importées…");
   const share = h("div", { class: "card share" }, h("div", { class: "flabel", style: { marginBottom: 0 } }, "Partager la base"), h("div", { class: "r" }, h("button", { class: "btn mini", onclick: () => importDb() }, icon("import"), "Importer…"), h("button", { class: "btn mini", onclick: () => exportDb() }, icon("export"), "Exporter…")));
-  const left = h("div", { class: "left" }, h("div", { style: { display: "flex", gap: "6px" } }, bRef, bUnc), search, list, count, share);
+  share.append(bSrc); D_.src = ALL_SRC;
+  const left = h("div", { class: "left" }, h("div", { style: { display: "flex", gap: "6px" } }, bRef, bUnc), srcSel, search, list, count, share);
+  function fillSources() {                                                           // « Toutes les bases / Ma base / bases importées » (masqué sans base importée)
+    const srcs = Store.sources(); if (D_.src !== ALL_SRC && D_.src !== MINE_SRC && !srcs.some(([n]) => n === D_.src)) D_.src = ALL_SRC; const [r0, u0] = Store.counts(MINE_SRC);
+    srcSel.replaceChildren(h("option", { value: "*" }, "Toutes les bases"), h("option", { value: "~" }, `Ma base · ${r0 + u0}`), ...srcs.map(([n, c]) => h("option", { value: n }, `📥 ${n} · ${c}`)));
+    srcSel.value = D_.src === ALL_SRC ? "*" : D_.src === MINE_SRC ? "~" : D_.src; srcSel.classList.toggle("hidden", !srcs.length); bSrc.classList.toggle("hidden", !srcs.length); }
+  async function manageSources() {                                                  // renommer (ou réunir), intégrer à votre base, supprimer
+    if (!(await guard())) return; D_.dirty = false;
+    for (;;) { const srcs = Store.sources(); if (!srcs.length) break; let act = null;
+      const rows = h("div", { class: "srclist" }, srcs.map(([n, c]) => h("div", { class: "srow" }, h("div", { class: "grow" }, h("b", {}, n), h("div", { class: "muted" }, `${c} entrée${plural(c)}`)),
+        h("button", { class: "btn mini ghost", onclick: () => { act = ["ren", n]; bg().click(); } }, "Renommer"), h("button", { class: "btn mini ghost", onclick: () => { act = ["adopt", n]; bg().click(); } }, "Intégrer à ma base"),
+        h("button", { class: "btn mini danger", onclick: () => { act = ["del", n, c]; bg().click(); } }, "Supprimer"))));
+      const bg = () => rows.closest(".modal-bg");
+      await ask("Bases importées", "Elles servent à identifier (leurs références entraînent le modèle) mais ne comptent pas dans votre Collection ni vos succès.", [{ text: "Fermer" }], rows);
+      if (!act) break; const [k, n, c] = act;
+      if (k === "ren") { const nw = cleanSource(await askText("Renommer la base", "Nouveau nom (un nom existant réunit les deux bases) :", n, "Renommer")); if (nw && nw !== n) { await Store.renameSource(n, nw); if (D_.src === n) D_.src = nw; } }
+      else if (k === "adopt") { if (await confirmBox("Intégrer à ma base", `Les entrées de « ${n} » deviendront vos observations : elles compteront dans votre Collection et vos succès.\n\nContinuer ?`)) await Store.adoptSource(n); }
+      else if (await confirmBox("Supprimer la base", `Supprimer définitivement les ${c} entrée${plural(c)} de « ${n} » ?\nVos propres observations ne sont pas touchées.`, "Supprimer", "Annuler")) await Store.deleteSource(n);
+      show(null); reload(); App.refreshAll(); MM.autoLater(); } }
   const name = h("input", { class: "txt", list: "species-list", oninput: () => { D_.dirty = true; draftSoon(); } }), meta = h("div", { class: "muted" });
   const bFiche = h("button", { class: "btn ghost", onclick: () => App.openFiche(name.value.trim()) }, "Fiche"), bSave = h("button", { class: "btn", onclick: () => save() }, "💾  Enregistrer");
   const bConf = h("button", { class: "btn", onclick: () => setStatus(true) }, "✔  Confirmer l'identité"), bDem = h("button", { class: "btn ghost", onclick: () => setStatus(false) }, "↩  À confirmer");
@@ -141,17 +161,17 @@ function buildData() {
   async function guard() { return !D_.dirty || await confirmBox("Modifications non enregistrées", "Abandonner les modifications en cours ?"); }
   async function setMode(m) { if (m !== D_.mode && !(await guard())) return; if (m !== D_.mode) { D_.mode = m; show(null); } reload(); }
   function reload() {
-    const txt = cf(search.value.trim()), rows = Store.observations(D_.mode), [ref, unc] = Store.counts(); bRef.textContent = `📚  Références · ${ref}`; bUnc.textContent = `🔎  À confirmer · ${unc}`;
+    fillSources(); const txt = cf(search.value.trim()), rows = Store.observations(D_.mode, D_.src), [ref, unc] = Store.counts(D_.src); bRef.textContent = `📚  Références · ${ref}`; bUnc.textContent = `🔎  À confirmer · ${unc}`;
     bRef.classList.toggle("on", D_.mode === 1); bUnc.classList.toggle("on", D_.mode === 0); list.innerHTML = ""; let n = 0; const frag = document.createDocumentFragment();
     for (const o of rows) { if (txt && !cf(o.sp).includes(txt)) continue; n++; const c = Store.nCrit(o);
-      frag.append(h("div", { class: "li" + (o.id === D_.oid ? " on" : ""), "data-id": o.id, onclick: () => pick(o.id) }, h("div", { class: "a" }, o.sp), h("div", { class: "b" }, `${localDate(o.created_at)}  ·  ${c} critère${plural(c)}`))); }
+      frag.append(h("div", { class: "li" + (o.id === D_.oid ? " on" : ""), "data-id": o.id, onclick: () => pick(o.id) }, h("div", { class: "a" }, o.sp), h("div", { class: "b" }, `${localDate(o.created_at)}  ·  ${c} critère${plural(c)}` + (o.src && D_.src === ALL_SRC ? `  ·  📥 ${o.src}` : "")))); }
     list.append(frag); count.textContent = `${n} entrée(s) sur ${rows.length}`; if (D_.oid !== null && !rows.some(o => o.id === D_.oid)) show(null); }
   async function pick(id) { if (id === D_.oid) return; if (!(await guard())) return; show(id); list.querySelectorAll(".li").forEach(e => e.classList.toggle("on", +e.dataset.id === id)); }
   function show(id) {
     D_.oid = id; const on = id !== null; const o = on ? Store.obs.get(id) : null; empty.classList.toggle("hidden", on); P.slot.classList.toggle("hidden", !on); name.disabled = !on; bDel.disabled = !on;
     bFiche.disabled = !(on && Store.speciesCounts()[nameKey(o.sp)]); bConf.classList.toggle("hidden", !(on && D_.mode === 0)); bDem.classList.toggle("hidden", !(on && D_.mode === 1));
     if (!on) { name.value = ""; meta.textContent = ""; bSave.disabled = true; if (P.built()) P.form.clear(); }
-    else { name.value = o.sp; meta.textContent = `n°${id}  ·  ${o.created_at}  ·  ${D_.mode === 1 ? "référence" : "à confirmer"}`; P.form.load(o.traits); bSave.disabled = !P.form._valid; }
+    else { name.value = o.sp; meta.textContent = `n°${id}  ·  ${o.created_at}  ·  ${D_.mode === 1 ? "référence" : "à confirmer"}  ·  ` + (o.src ? `📥 base importée « ${o.src} »` : "votre observation"); P.form.load(o.traits); bSave.disabled = !P.form._valid; }
     D_.dirty = false; }
   async function commit() {
     let n = name.value.trim(); if (!n) { info("Erreur", "Indiquez le nom du champignon."); return false; }
@@ -169,11 +189,15 @@ function buildData() {
   async function del() { if (!(await confirmBox("Supprimer", `Supprimer définitivement cette entrée (${name.value}) ?`, "Supprimer", "Annuler"))) return; await Store.remove(D_.oid); D_.oid = null; D_.dirty = false; reload(); App.refreshAll(); MM.autoLater(); draftSave(); }
   async function exportDb() {
     const [ref, unc] = Store.counts(); if (!(ref + unc)) return info("Base vide", "Il n'y a encore aucune entrée à exporter.");
-    const cb = h("input", { type: "checkbox", checked: true, style: { width: "20px", height: "20px" } });
-    const i = await ask("Exporter la base", `Que voulez-vous exporter ?\n\nVotre base contient ${ref} référence${plural(ref)} et ${unc} observation${plural(unc)} à confirmer.`,
-      [{ text: "Annuler", ghost: true }, { text: "Références seules", ghost: true }, { text: "Toute la base" }], h("label", { style: { display: "flex", gap: "10px", alignItems: "center" } }, cb, "Inclure les photos jointes"));
-    if (i < 1 || (i === 1 && !ref)) return; toast("Préparation du fichier…", 1500);
-    const [blob, n, sp, im] = await Store.exportBundle(i === 1 ? 1 : null, cb.checked); const fname = `anatomyco-${i === 1 ? "references" : "base"}-${new Date().toISOString().slice(0, 10)}.${D.BUNDLE_EXT}`;
+    const [r0, u0] = Store.counts(MINE_SRC), imp = ref + unc - r0 - u0, ns = Store.sources().length;
+    const cb = h("input", { type: "checkbox", checked: true }), cbi = h("input", { type: "checkbox", checked: true });
+    const opts = h("div", { class: "opts" }, h("label", { class: "check" }, cb, "Inclure les photos jointes"),
+      imp ? h("label", { class: "check" }, cbi, h("span", {}, `Inclure les bases importées (${imp} entrée${plural(imp)})`, h("small", {}, "Elles restent séparées de vos observations à l'import ; décochez pour ne partager que les vôtres."))) : null);
+    const i = await ask("Exporter la base", `Votre base : ${r0} référence${plural(r0)} et ${u0} observation${plural(u0)} à confirmer.` + (imp ? `\nBases importées : ${imp} entrée${plural(imp)} (${ns} base${plural(ns)}).` : ""),
+      [{ text: "Annuler", ghost: true }, { text: "Références seules", ghost: true }, { text: "Toutes les entrées" }], opts);
+    const src = imp && !cbi.checked ? MINE_SRC : ALL_SRC, [rs, us] = Store.counts(src);
+    if (i < 1) return; if (!(i === 1 ? rs : rs + us)) return info("Rien à exporter", "Aucune entrée ne correspond à ce choix."); toast("Préparation du fichier…", 1500);
+    const [blob, n, sp, im] = await Store.exportBundle(i === 1 ? 1 : null, cb.checked, src); const fname = `anatomyco-${i === 1 ? "references" : "base"}-${new Date().toISOString().slice(0, 10)}.${D.BUNDLE_EXT}`;
     if (await saveBlob(blob, fname)) toast(`${n} entrée${plural(n)} (${sp} espèce${plural(sp)}) et ${im} photo${plural(im)} exportées dans « ${fname} ».`, 4500); }
   async function importDb() {
     if (!(await guard())) return; const [f] = await pickFile(""); if (!f) return; let buf, obs, rej;
@@ -181,11 +205,23 @@ function buildData() {
     const rejTxt = rej.length ? `\n\n⚠ ${rej.length} entrée${plural(rej.length)} contenant des données invalides ${rej.length > 1 ? "seront ignorées" : "sera ignorée"}, par exemple :\n` + rej.slice(0, 5).map(([s, w]) => `• ${s} — ${w}`).join("\n") + (rej.length > 5 ? `\n… et ${rej.length - 5} autres.` : "") : "";
     if (!obs.length) return info("Rien à importer", "Ce fichier ne contient aucune entrée valide." + rejTxt);
     const ref = obs.filter(o => o[1]).length, sp = new Set(obs.map(o => cf(o[0]))).size;
-    const i = await ask("Importer une base", `${f.name}\n\n${obs.length} entrée${plural(obs.length)} · ${sp} espèce${plural(sp)}\ndont ${ref} référence${plural(ref)} et ${obs.length - ref} à confirmer.\n\nLes références servent à identifier : n'importez comme références que des données dont vous êtes sûr.` + rejTxt,
-      [{ text: "Annuler", ghost: true }, { text: "Tout mettre « à confirmer »", ghost: true }, { text: "Garder leur statut" }]); if (i < 1) return;
-    toast("Import en cours…", 2000); let r; try { r = await Store.importBundle(buf, i === 1 ? false : null); } catch (e) { return info("Import impossible", "L'import a échoué :\n" + (e.message || e)); }
+    const inner = [...new Set(obs.map(o => o[4]).filter(Boolean))], nIn = obs.filter(o => o[4]).length, srcs = Store.sources().map(([n]) => n);
+    const nameIn = h("input", { class: "txt", value: defaultSourceName(f.name), maxlength: 80, list: "src-list" }), dl = h("datalist", { id: "src-list" }, srcs.map(n => h("option", { value: n })));
+    const form = h("div", { class: "opts" },
+      h("div", { class: "flabel" }, "À qui sont ces observations ?"),
+      radio("own", "ext", "À quelqu'un d'autre : une base externe, gardée à part", "Ses références servent à identifier, mais ne comptent ni dans votre Collection ni dans vos succès.", true),
+      h("div", { class: "indent" }, h("div", { class: "muted" }, "Nom de la base"), nameIn, dl, h("small", { class: "muted" }, srcs.length ? "Même nom qu'une base déjà importée : les nouvelles entrées la complètent, sans doublons." : "Ce nom permet de retrouver, filtrer ou retirer ces entrées plus tard.")),
+      radio("own", "mine", "À moi : une sauvegarde, ou mes observations d'un autre appareil", "Elles rejoignent votre base et comptent dans votre Collection ; les bases importées du fichier restent à part."),
+      h("div", { class: "flabel", style: { marginTop: "10px" } }, "Statut des entrées"),
+      radio("st", "keep", "Garder leur statut", "Références et observations à confirmer", true), radio("st", "unc", "Tout mettre « à confirmer »", "Rien ne sert à identifier avant votre confirmation"));
+    form.addEventListener("change", () => nameIn.disabled = radioVal(form, "own") !== "ext");
+    const i = await ask("Importer une base", `${f.name}\n${obs.length} entrée${plural(obs.length)} · ${sp} espèce${plural(sp)}, dont ${ref} référence${plural(ref)} et ${obs.length - ref} à confirmer.`
+      + (inner.length ? `\n${nIn} de ces entrées viennent elles-mêmes de bases importées : ${inner.slice(0, 3).join(", ")}${inner.length > 3 ? "…" : ""}.` : "") + rejTxt,
+      [{ text: "Annuler", ghost: true }, { text: "Importer" }], form); if (i < 1) return;
+    const ext = radioVal(form, "own") === "ext", source = ext ? (cleanSource(nameIn.value) || defaultSourceName(f.name)) : null, keep = radioVal(form, "st") === "keep";
+    const mine0 = Store.counts(MINE_SRC).reduce((a, b) => a + b, 0); toast("Import en cours…", 2000); let r; try { r = await Store.importBundle(buf, keep ? null : false, source); } catch (e) { return info("Import impossible", "L'import a échoué :\n" + (e.message || e)); }
     const [added, dup, copied, rj] = r; show(null); reload(); App.refreshAll(); MM.autoLater();
-    info("Base importée", `${added} entrée${plural(added)} ajoutée${plural(added)}, ${copied} photo${plural(copied)} copiée${plural(copied)}.` + (dup ? `\n${dup} entrée${plural(dup)} déjà présente${plural(dup)}, ignorée${plural(dup)}.` : "") + (rj.length ? `\n${rj.length} entrée${plural(rj.length)} rejetée${plural(rj.length)} (données invalides).` : "")); }
+    info("Base importée", `${added} entrée${plural(added)} ajoutée${plural(added)}${source ? ` à la base importée « ${source} »` : (() => { const k = Store.counts(MINE_SRC).reduce((a, b) => a + b, 0) - mine0; return k === added ? " à votre base" : ` : ${k} à votre base, les autres à leurs bases importées`; })()}, ${copied} photo${plural(copied)} copiée${plural(copied)}.` + (dup ? `\n${dup} entrée${plural(dup)} déjà présente${plural(dup)}, ignorée${plural(dup)}.` : "") + (rj.length ? `\n${rj.length} entrée${plural(rj.length)} rejetée${plural(rj.length)} (données invalides).` : "")); }
   Object.assign(P, { reload, setMode, show, select: id => { show(id); reload(); setTimeout(() => { const e = list.querySelector(`[data-id="${id}"]`); if (e) e.scrollIntoView({ block: "center" }); }, 50); }, state: D_, nameEl: name, search });
   P.show = () => reload(); empty.classList.remove("hidden"); P.slot.classList.add("hidden"); reload(); return P;
 }
@@ -199,7 +235,7 @@ function collectionHeader() {
   const tile = (emo, label, tip, bar) => { const n = h("div", { class: "n" }), s = h("div", { class: "s" }), b = bar ? h("div", { class: "pbar thin" }, h("i")) : null;
     const el = h("div", { class: "ctile", onclick: () => bubble(el, tip) }, h("div", { class: "l" }, emo + "  " + label.toUpperCase()), n, b, s); return { el, n, s, b }; };
   const tSp = tile("🍄", "Espèces trouvées", `Espèces différentes parmi vos références (identité certaine). Pour mesurer le chemin : environ ${frInt(D.KNOWN_SPECIES)} espèces de champignons à chapeau sont décrites dans le monde (champignons à lames, bolets, russules, lactaires…).`, true);
-  const tObs = tile("📒", "Observations", "Toutes vos entrées : références et observations à confirmer"), tPh = tile("📷", "Photos", "Photos jointes à vos observations");
+  const tObs = tile("📒", "Observations", "Toutes vos entrées : références et observations à confirmer. Les bases importées ne comptent pas dans votre collection."), tPh = tile("📷", "Photos", "Photos jointes à vos observations");
   const tDay = tile("📅", "Sorties", "Jours différents où vous avez noté au moins une observation, et saisons couvertes");
   const emb = h("div", { class: "cemb" }), rk = h("div", { class: "rname" }), rbar = h("div", { class: "pbar" }, h("i")), rtx = h("div", { class: "muted" });
   const rankTip = "Rang du cueilleur, selon le nombre d'espèces de référence : " + D.RANKS.map(([n, t, e]) => `${e} ${t} (${frInt(n)})`).join(" · ");
@@ -210,7 +246,7 @@ function collectionHeader() {
     const n = st.species, small = t => h("small", {}, t);
     tSp.n.replaceChildren(frInt(n), small(`  / ≈ ${frInt(D.KNOWN_SPECIES)}`)); tSp.s.textContent = `espèces à chapeau décrites dans le monde · ${(100 * n / D.KNOWN_SPECIES).toFixed(2).replace(".", ",")} %`;
     tSp.b.firstChild.style.width = Math.max(n ? 1.2 : 0, 100 * n / D.KNOWN_SPECIES) + "%";
-    tObs.n.replaceChildren(frInt(st.obs)); tObs.s.textContent = `${frInt(st.ref)} référence${plural(st.ref)} · ${frInt(st.unc)} à confirmer`;
+    tObs.n.replaceChildren(frInt(st.obs)); tObs.s.textContent = `${frInt(st.ref)} référence${plural(st.ref)} · ${frInt(st.unc)} à confirmer` + (st.imported ? ` · + ${frInt(st.imported)} dans les bases importées (hors collection)` : "");
     tPh.n.replaceChildren(frInt(st.photos)); tPh.s.textContent = st.photos ? "jointes à vos observations" : "ajoutez-en dans le bloc « Images »";
     tDay.n.replaceChildren(frInt(st.days)); tDay.s.textContent = `jour${plural(st.days)} de cueillette · ${st.seasons}/4 saisons`;
     const [[lo, title, emo], nxt] = rankOf(n); emb.textContent = emo; rk.textContent = "Rang : " + title;
@@ -240,7 +276,9 @@ function buildGallery() {
   const search = h("input", { class: "txt", placeholder: "Rechercher une espèce…", oninput: () => apply() }); const segs = [[null, "Toutes"], [1, "✔  Références"], [0, "🔎  À confirmer"]].map(([m, t]) => h("button", { class: "seg", onclick: () => { mode = m; apply(); } }, t));
   const count = h("span", { class: "muted" }), grid = h("div", { class: "ggrid" }), empty = h("div", { class: "empty" }, h("img", { src: ghostURL(120, 70) }), "Aucune photo dans la collection pour l'instant.\nAjoutez des images dans le bloc « Images » d'une observation enregistrée.");
   const head = collectionHeader();
-  const el = h("div", { class: "page off coll" }, head.el, h("div", { class: "card bar" }, h("div", { class: "grow", style: { minWidth: "200px" } }, search), segs, count), grid, empty);
+  const impC = h("input", { type: "checkbox" }), impL = h("label", { class: "check small" }, impC, "Bases importées");   // v1.4 : photos des bases importées (hors collection)
+  let res; impC.addEventListener("change", () => res.show());
+  const el = h("div", { class: "page off coll" }, head.el, h("div", { class: "card bar" }, h("div", { class: "grow", style: { minWidth: "200px" } }, search), segs, impL, count), grid, empty);
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const im = e.target; io.unobserve(im); Store.thumbURL(im.dataset.n, 168).then(u => { if (u) im.src = u; }); } }), { root: grid, rootMargin: "300px" });
   function apply() {
     const txt = cf(search.value.trim()); shown = items.filter(it => (!txt || cf(it[2]).includes(txt)) && (mode === null || +it[4] === mode)); segs.forEach((s, i) => s.classList.toggle("on", [null, 1, 0][i] === mode));
@@ -248,7 +286,7 @@ function buildGallery() {
     shown.forEach((it, i) => { const im = h("img", { alt: "", "data-n": it[0] }); io.observe(im);
       frag.append(h("div", { class: "gtile", onclick: () => Viewer.open(shown, i, (oid, c) => App.openObs(oid, c)) }, im, h("div", { class: "a" }, it[2]), h("div", { class: "b" }, `${localDate(it[3])}  ·  ${it[4] ? "✔" : "🔎"}`))); });
     grid.append(frag); empty.classList.toggle("hidden", !!items.length); grid.classList.toggle("hidden", !items.length); }
-  return { el, show() { items = Store.images(); head.set(Store.collectionStats()); apply(); } };
+  return res = { el, show() { const st = Store.collectionStats(); impL.classList.toggle("hidden", !st.imported); items = Store.images(false, null, st.imported && impC.checked ? ALL_SRC : MINE_SRC); head.set(st); apply(); } };
 }
 
 // ---- Carte ----

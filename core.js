@@ -1,9 +1,9 @@
 "use strict";
 // =====================================================================================================================
 //  Anatomyco (iPad) — logique pure : critères, validation, similarité, modèle bayésien, explications, fiches, empreintes.
-//  Traduction fidèle de anatomyco-v1.3.py (version PC). Utilisable aussi dans le Web Worker de calibration (aucun accès à la page).
+//  Traduction fidèle de anatomyco-v1.4.py (version PC). Utilisable aussi dans le Web Worker de calibration (aucun accès à la page).
 // =====================================================================================================================
-const APP_NAME = "Anatomyco v1.3 (iPad)", APP_TITLE = "Anatomyco";
+const APP_NAME = "Anatomyco v1.4 (iPad)", APP_TITLE = "Anatomyco";
 const FIELDS = {}, BLOCK_OF = {};
 for (const [b, , fl] of D.BLOCKS) for (const f of fl) { FIELDS[f[0]] = f; BLOCK_OF[f[0]] = b; }      // f = [clé, libellé, type, options, aide de saisie]
 const RULES = [                                                                    // (champ pilote, condition, champs dépendants)
