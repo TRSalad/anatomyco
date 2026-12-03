@@ -155,7 +155,12 @@ input.txt.bad { border-color: var(--red); background: #FBECEA; }
 .li { padding: 10px 14px; border-radius: 12px; border: 1px solid transparent; cursor: pointer; } .li.on { background: var(--card); border-color: var(--line); }
 .li .a { font-weight: 600; } .li .b { color: var(--muted); font-size: 12px; }
 @media (max-width: 900px) { .left { width: 220px; } }
-.share { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; } .share .r { display: flex; gap: 6px; }
+/* v1.4 : boutons de partage dans leur cadre, quelle que soit la largeur de la colonne */
+.share { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; } .share .r { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
+.share .btn.mini { justify-content: center; min-width: 0; width: 100%; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; }
+/* v1.4 : barre de l'onglet Base de données : le nom prend la place libre, les boutons restent sur une rangée (sous le nom si la place manque) */
+.dbar { flex-wrap: wrap; row-gap: 8px; } .dbar input.txt { flex: 1 1 200px; min-width: 160px; }
+.bacts { display: flex; gap: 8px; flex: none; margin-left: auto; flex-wrap: nowrap; } .bacts .btn { white-space: nowrap; }
 
 /* ---- Galerie ---- */
 .ggrid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-content: start; padding: 2px 2px 20px; }

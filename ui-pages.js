@@ -155,7 +155,8 @@ function buildData() {
   const bConf = h("button", { class: "btn", onclick: () => setStatus(true) }, "✔  Confirmer l'identité"), bDem = h("button", { class: "btn ghost", onclick: () => setStatus(false) }, "↩  À confirmer");
   const bDel = h("button", { class: "btn danger", onclick: () => del() }, "🗑");
   const empty = h("div", { class: "empty" }, h("img", { src: ghostURL(120, 70), alt: "" }), "Sélectionnez une entrée dans la liste\npour la consulter ou la modifier.");
-  const P = new FormPage("base", [h("span", { class: "lbl-muted" }, "Nom"), name, bFiche, bSave, bConf, bDem, bDel], new Set(), false);
+  const P = new FormPage("base", [h("span", { class: "lbl-muted" }, "Nom"), name, h("div", { class: "bacts" }, bFiche, bSave, bConf, bDem, bDel)], new Set(), false);   // v1.4 : boutons groupés (une seule rangée)
+  P.bar.classList.add("dbar");
   P.el.className = "page off"; P.el.innerHTML = ""; const right = h("div", { class: "right" }, P.bar, meta, P.extra, empty, P.slot); P.el.append(h("div", { class: "split" }, left, right)); P.sum.remove();
   P.onForm(f => { f.on("edited", () => { D_.dirty = true; draftSoon(); }); f.on("valid", ok => bSave.disabled = !(ok && D_.oid !== null)); });
   async function guard() { return !D_.dirty || await confirmBox("Modifications non enregistrées", "Abandonner les modifications en cours ?"); }
