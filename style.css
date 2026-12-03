@@ -159,8 +159,11 @@ input.txt.bad { border-color: var(--red); background: #FBECEA; }
 .share { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; } .share .r { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
 .share .btn.mini { justify-content: center; min-width: 0; width: 100%; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; }
 /* v1.4 : barre de l'onglet Base de données : le nom prend la place libre, les boutons restent sur une rangée (sous le nom si la place manque) */
-.dbar { flex-wrap: wrap; row-gap: 8px; } .dbar input.txt { flex: 1 1 200px; min-width: 160px; }
-.bacts { display: flex; gap: 8px; flex: none; margin-left: auto; flex-wrap: nowrap; } .bacts .btn { white-space: nowrap; }
+/* v1.4 : disposition fixe, identique sur tous les écrans : le nom sur toute la largeur, puis les quatre boutons sur une rangée de colonnes égales */
+.bar.dbar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "lbl name stat" "acts acts acts"; align-items: center; gap: 8px 10px; }
+.dbar > .lbl-muted { grid-area: lbl; } .dbar > input.txt { grid-area: name; width: 100%; min-width: 0; flex: none; } .dbar > .stat { grid-area: stat; }
+.bacts { grid-area: acts; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 52px; gap: 8px; }
+.bacts .btn { min-width: 0; width: 100%; padding-left: 6px; padding-right: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bacts .btn.hidden { display: none; }
 
 /* ---- Galerie ---- */
 .ggrid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-content: start; padding: 2px 2px 20px; }

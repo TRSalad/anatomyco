@@ -119,7 +119,7 @@ function buildRegister() {
     let n = name.value.trim(); if (!n) return info("Erreur", "Indiquez le nom du champignon."); let t; try { t = P.form.get(); } catch (e) { return info("Champs invalides", "Corrigez les champs en rouge :\n" + e.message); }
     if (!Object.keys(informative(t)).length) return info("Erreur", "Aucun critère renseigné."); n = await resolveName(n); if (n === null) return;
     await Store.save(n, t, true); const k = Object.keys(t).filter(x => !["img", "txt"].includes(FIELDS[x][2])).length; toast(`« ${n} » ajouté aux références (${k} critères).`);
-    P.form.clear(); name.value = ""; App.refreshAll(); draftSave(); MM.autoLater(); }
+    P.form.clear(); name.value = ""; App.refreshAll(); draftSave(); MM.autoLater(); setTimeout(() => Geo.onTab("enregistrer"), 600); }
   P.sync = sync; sync(); return P;
 }
 
@@ -155,7 +155,7 @@ function buildData() {
   const bConf = h("button", { class: "btn", onclick: () => setStatus(true) }, "✔  Confirmer l'identité"), bDem = h("button", { class: "btn ghost", onclick: () => setStatus(false) }, "↩  À confirmer");
   const bDel = h("button", { class: "btn danger", onclick: () => del() }, "🗑");
   const empty = h("div", { class: "empty" }, h("img", { src: ghostURL(120, 70), alt: "" }), "Sélectionnez une entrée dans la liste\npour la consulter ou la modifier.");
-  const P = new FormPage("base", [h("span", { class: "lbl-muted" }, "Nom"), name, h("div", { class: "bacts" }, bFiche, bSave, bConf, bDem, bDel)], new Set(), false);   // v1.4 : boutons groupés (une seule rangée)
+  const P = new FormPage("base", [h("span", { class: "lbl-muted" }, "Nom"), name, h("div", { class: "bacts" }, bFiche, bSave, bConf, bDem, bDel)], new Set(), false);   // v1.4 : disposition fixe (voir .dbar)
   P.bar.classList.add("dbar");
   P.el.className = "page off"; P.el.innerHTML = ""; const right = h("div", { class: "right" }, P.bar, meta, P.extra, empty, P.slot); P.el.append(h("div", { class: "split" }, left, right)); P.sum.remove();
   P.onForm(f => { f.on("edited", () => { D_.dirty = true; draftSoon(); }); f.on("valid", ok => bSave.disabled = !(ok && D_.oid !== null)); });
@@ -525,7 +525,39 @@ function draftBanner(slot) {
 }
 
 // ---- Application ----
-App.go = function (id) { if (App.cur === id) return; App.cur = id; for (const [k, pg] of Object.entries(App.pages)) pg.el.classList.toggle("off", k !== id); App.tabs.forEach(t => t.classList.toggle("on", t.dataset.id === id)); App.pages[id].show && App.pages[id].show(); };
+App.go = function (id) { if (App.cur === id) return; App.cur = id; for (const [k, pg] of Object.entries(App.pages)) pg.el.classList.toggle("off", k !== id); App.tabs.forEach(t => t.classList.toggle("on", t.dataset.id === id)); App.pages[id].show && App.pages[id].show();
+  if (id === "identifier" || id === "enregistrer") setTimeout(() => Geo.onTab(id), 350); };
+// ---- v1.4 : autorisation de la position (onglets Identifier et Enregistrer) ----
+//  Position non autorisée : une fenêtre propose de l'autoriser (iPadOS affiche alors sa propre demande) ; refusée : elle explique où la réactiver.
+//  Autorisée : les coordonnées GPS d'une nouvelle observation sont remplies automatiquement (champ « Localisation » vide seulement).
+const Geo = {
+  KEY: "anatomyco_position", asked: false,
+  pref() { try { return localStorage.getItem(this.KEY) || ""; } catch (e) { return ""; } }, setPref(v) { try { localStorage.setItem(this.KEY, v); } catch (e) {} },
+  async state() { try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({ name: "geolocation" })).state; } catch (e) {} return "unknown"; },
+  field(id) { const P = App.pages[id]; return P && P.built && P.built() && P.form.w.localisation ? P.form.w.localisation : null; },
+  fill(id) { const w = this.field(id); return w && !w.get().trim() ? w.locate(true) : Promise.resolve(false); },
+  async onTab(id) {
+    if (!navigator.geolocation || !App.ready || App.cur !== id || document.querySelector(".modal-bg")) return;
+    const st = await this.state();
+    if (st === "granted" || (st === "unknown" && this.pref() === "ok")) { if (this.pref() !== "off") { const r = await this.fill(id); if (r === "denied") this.setPref(""); } return; }
+    if (this.asked || this.pref() === "never" || this.pref() === "off") return; this.asked = true;
+    if (st === "denied") return this.deniedHelp(true);
+    const i = await ask("📍 Utiliser votre position ?", "Anatomyco peut noter automatiquement l'endroit de chaque observation (coordonnées GPS du champ « Localisation »).\n\n"
+      + "La position reste sur cet iPad : elle n'est envoyée nulle part, et vous pouvez toujours la modifier ou l'effacer.\n\nAprès « Autoriser », l'iPad vous demandera aussi votre accord.",
+      [{ text: "Ne plus demander", ghost: true }, { text: "Plus tard", ghost: true }, { text: "Autoriser la position" }]);
+    if (i === 0) return this.setPref("never"); if (i !== 2) return;
+    this.setPref("ok"); const w = this.field(id), r = w ? await w.locate(true) : await new Promise(ok => navigator.geolocation.getCurrentPosition(() => ok(true), e => ok(e.code === 1 ? "denied" : false)));
+    if (r === "denied") { this.setPref(""); this.deniedHelp(); } else if (r === true && !w) toast("📍 Position autorisée.");
+  },
+  async deniedHelp(offer = false) {                                                    // l'iPad a refusé : où réactiver la localisation
+    const i = await ask("📍 Localisation désactivée", "L'iPad n'autorise pas Anatomyco à connaître votre position. Pour l'activer :\n\n"
+      + "1. Réglages › Confidentialité et sécurité › Service de localisation : activé.\n"
+      + "2. Dans cette même liste, « Sites web Safari » (ou Réglages › Apps › Safari › Localisation) : « Demander » ou « Lorsque l'app est active ».\n"
+      + "3. Relancez Anatomyco, puis touchez « Ma position » (bloc Écologie) ou revenez sur cet onglet.",
+      offer ? [{ text: "Ne plus afficher", ghost: true }, { text: "OK" }] : [{ text: "OK" }]);
+    if (offer && i === 0) this.setPref("never");
+  },
+};
 App.markTab = (slot, on) => { const t = App.tabs.find(x => x.dataset.id === slot); if (t) t.querySelector(".dot").textContent = on ? " •" : ""; };
 App.openFiche = name => { if (!name) return; App.go("fiches"); App.pages.fiches.showSp(name); };
 App.openObs = (oid, certain) => { App.go("base"); const P = App.pages.base; P.search.value = ""; P.state.mode = certain ? 1 : 0; P.select(oid); };
@@ -555,5 +587,12 @@ async function boot() {
   MM.autoLater();
   if (!Store.persisted && navigator.storage && navigator.storage.persist && Store.obs.size) setTimeout(() => toast("Astuce : ajoutez Anatomyco à l'écran d'accueil (Partager › Sur l'écran d'accueil) pour que l'iPad conserve vos données durablement.", 6000), 1500);
 }
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+  // v1.4 : une nouvelle version vient d'être installée (fichiers mis en ligne) : proposer de l'afficher tout de suite, au lieu d'attendre le lancement suivant
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!had || App._upd) return; App._upd = true;
+    const b = h("div", { class: "ctoast", style: { zIndex: 140 } }, h("div", {}, "✨  ", h("b", {}, "Nouvelle version d'Anatomyco installée.")),
+      h("div", { style: { display: "flex", gap: "8px", marginTop: "6px" } }, h("button", { class: "btn mini", onclick: () => { draftSave && draftSave(); location.reload(); } }, "Afficher maintenant"), h("button", { class: "btn mini ghost", onclick: () => b.remove() }, "Plus tard")));
+    document.body.append(b); });
+}
 boot();

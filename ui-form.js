@@ -121,9 +121,12 @@ class TextField {
     if (kind === "gps") { const b = h("button", { class: "btn mini", type: "button", title: "Position actuelle de l'iPad", onclick: () => this.locate() }, icon("pin"), "Ma position"); this.el = h("div", { class: "gpsrow" }, this.inp, b); this.gb = b; }
     else this.el = this.inp;
   }
-  locate() { if (!navigator.geolocation) return toast("La localisation n'est pas disponible sur cet appareil.");
-    toast("Recherche de la position…"); navigator.geolocation.getCurrentPosition(p => { this.set(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`); if (this.onchange) this.onchange(true); toast(`Position trouvée (précision ≈ ${Math.round(p.coords.accuracy)} m).`); },
-      e => toast("Position introuvable : " + (e.code === 1 ? "autorisez la localisation pour Anatomyco (Réglages › Confidentialité › Service de localisation)." : e.message)), { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }); }
+  locate(quiet = false) {                                                             // quiet (v1.4) : remplissage automatique, sans message de recherche ni d'erreur
+    if (!navigator.geolocation) { if (!quiet) toast("La localisation n'est pas disponible sur cet appareil."); return Promise.resolve(false); }
+    if (!quiet) toast("Recherche de la position…");
+    return new Promise(ok => navigator.geolocation.getCurrentPosition(p => { if (quiet && this.get().trim()) return ok(true); this.set(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`); if (this.onchange) this.onchange(true);
+        toast(quiet ? `📍 Position de l'observation ajoutée (précision ≈ ${Math.round(p.coords.accuracy)} m).` : `Position trouvée (précision ≈ ${Math.round(p.coords.accuracy)} m).`); ok(true); },
+      e => { if (e.code === 1) { if (!quiet) Geo.deniedHelp(); } else if (!quiet) toast("Position introuvable : " + e.message); ok(e.code === 1 ? "denied" : false); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 })); }
   _sugg() {
     if (!["e", "m"].includes(this.kind) || !this.enabled) return; const all = this.items(); if (!all.length) return this._close();
     const cur = this.kind === "m" ? this.inp.value.split(",").pop().trim() : this.inp.value.trim(), q = cf(cur);
