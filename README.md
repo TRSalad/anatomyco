@@ -32,7 +32,7 @@ Pour installer l'application et pouvoir l'utiliser hors ligne :
 
 ### Importer la base de données de départ
 
-Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enregistré d'observations vous-même, l'application a besoin d'une base de référence à laquelle comparer vos premières observations. Une base de données synthétique a été créée à cet effet et est disponible dans ce dépôt sous le nom [`ref-synthetique-100.amy`](ref-synthetique-100.amy).
+Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enregistré d'observations vous-même, l'application a besoin d'une base de référence à laquelle comparer vos premières observations. Une base de données synthétique a été créée à cet effet et est disponible dans ce dépôt sous le nom [`ref-synthetique-100.amy`](database\ref-synthetique-100.amy).
 
 1. Téléchargez ce fichier sur votre iPad.
 2. Ouvrez l'application et rendez-vous dans l'onglet **Database** (barre supérieure).
