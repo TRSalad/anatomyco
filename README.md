@@ -38,11 +38,11 @@ Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enre
 
 1. Téléchargez ce fichier sur votre iPad.
 2. Ouvrez l'application et rendez-vous dans l'onglet **Database** (barre supérieure).
-3. Appuyez sur **Import**, en bas à gauche.
+3. Appuyez sur **Importer**, en bas à gauche.
 4. Parcourez vos fichiers et sélectionnez la base de données que vous venez de télécharger.
 5. Importez-la et nommez-la comme vous le souhaitez. Nous recommandons de conserver le nom d'origine, afin de bien signaler qu'il s'agit d'une base synthétique et non d'observations réelles.
 6. Calibrez ensuite le modèle d'identification : appuyez sur la tuile située en haut à droite, puis sur **Calibrate now**.
-7. Vous pouvez maintenant réaliser votre première observation dans l'onglet **Identify** !
+7. Vous pouvez maintenant réaliser votre première observation dans l'onglet **Identifier** !
 
 ### Aller plus loin : la base européenne étendue
 
@@ -52,7 +52,7 @@ Elle s'importe exactement de la même manière que la base de départ (étapes 1
 
 ### Guide d'utilisation
 
-L'application s'articule autour de six onglets : **Identify**, **Register**, **Database**, **Collection**, **Map** et **Sheets**.
+L'application s'articule autour de six onglets : **Identifier**, **Enregistrer**, **Base de données**, **Collection**, **Carte** et **Fiches**.
 
 #### 1. Identifier
 
@@ -61,9 +61,9 @@ Cet onglet permet d'identifier le champignon que vous avez sous les yeux.
 - **À gauche**, un menu latéral permet de naviguer entre 9 sections pour décrire le champignon et ses caractéristiques.
 - **À droite**, vous renseignez ces caractéristiques.
 - Dans la **barre supérieure** :
-  - **Identify** propose une identification à partir de la description saisie (une base de référence doit être disponible) ;
-  - **Clear** efface tous les champs remplis ;
-  - à droite, vous pouvez indiquer l'espèce que vous pensez avoir observée, puis appuyer sur **Keep observation** pour enregistrer l'observation. Elle rejoint alors la base de données et, une fois son identité vérifiée et validée, devient une nouvelle entrée de référence susceptible d'améliorer les performances de l'application (voir l'onglet [Database](#3-database)).
+  - **Identifier** propose une identification à partir de la description saisie (une base de référence doit être disponible) ;
+  - **Effacer** efface tous les champs remplis ;
+  - à droite, vous pouvez indiquer l'espèce que vous pensez avoir observée, puis appuyer sur **Conserver l'observation** pour enregistrer l'observation. Elle rejoint alors la base de données et, une fois son identité vérifiée et validée, devient une nouvelle entrée de référence susceptible d'améliorer les performances de l'application (voir l'onglet [Database](#3-database)).
 
 En cas de fermeture inattendue de l'application, un brouillon est sauvegardé afin que vous puissiez reprendre votre observation sans perdre votre progression.
 
@@ -74,7 +74,7 @@ Cet onglet sert exclusivement à ajouter une nouvelle entrée de référence dan
 > [!IMPORTANT]
 > N'utilisez cet onglet que pour des champignons dont l'identité est connue avec certitude et dont les caractéristiques sont décrites avec précision : plus la description est fidèle, meilleures sont les performances.
 
-Sa disposition est identique à celle de l'onglet **Identify**, avec en plus des champs non observables sur le terrain (toxicité, etc.), qui ne sont pertinents que lorsque l'espèce est déjà connue.
+Sa disposition est identique à celle de l'onglet **Identifier**, avec en plus des champs non observables sur le terrain (toxicité, etc.), qui ne sont pertinents que lorsque l'espèce est déjà connue.
 
 #### 3. Base de données
 
@@ -82,7 +82,7 @@ Cet onglet permet de consulter et de mettre à jour les bases de données de l'a
 
 - **À gauche**, toutes les entrées (observations) sont affichées, quelle que soit leur base d'origine. Chaque entrée peut être ouverte pour être consultée et, si besoin, modifiée.
 - **Deux filtres** distinguent les observations enregistrées mais non vérifiées des observations vérifiées. Seules les observations vérifiées sont prises en compte lors de la calibration du modèle d'identification.
-- En ouvrant une observation non vérifiée, vous pouvez la juger fiable et la faire passer parmi les observations vérifiées en appuyant sur **Confirm identity**. Cela enrichit la base du modèle d'identification.
+- En ouvrant une observation non vérifiée, vous pouvez la juger fiable et la faire passer parmi les observations vérifiées en appuyant sur **Confirmer l'identité**. Cela enrichit la base du modèle d'identification.
 - À l'inverse, le bouton **To confirm** transforme une observation de référence en simple observation.
 - Les deux boutons en bas à gauche permettent d'importer, d'exporter et de gérer l'ensemble des bases de données présentes.
 
@@ -108,7 +108,7 @@ Une fiche résume l'ensemble des données collectées sur l'espèce, avec des st
 ### Indicateurs en haut à droite
 
 - **Première tuile** : nombre d'espèces dans la base, nombre d'entrées de référence et nombre d'entrées à confirmer, dans cet ordre.
-- **Seconde tuile** : concerne le modèle d'identification. Un appui l'ouvre et affiche les performances du modèle actuel (après calibration). La calibration doit être lancée au moins une fois, la toute première fois, via le bouton **Calibrate now**.
+- **Seconde tuile** : concerne le modèle d'identification. Un appui l'ouvre et affiche les performances du modèle actuel (après calibration). La calibration doit être lancée au moins une fois, la toute première fois, via le bouton **Calibrer maintenant**.
 
 ---
 
