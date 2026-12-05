@@ -12,6 +12,8 @@
 
 L'objectif d'Anatomyco est de proposer une description complète des champignons macroscopiques que l'on peut rencontrer dans la nature. L'application permet à chaque amateur de champignons de prendre le temps de les observer, d'apprendre à les reconnaître, de les collectionner comme dans un jeu de cartes à collectionner (TCG) et, à terme, de contribuer au suivi des espèces fongiques au fil du temps.
 
+Anatomyco veut aussi nous ramener à la nature, pour l'observer telle qu'elle est. Il s'agit de nous y reconnecter, d'en contempler la splendeur et la beauté, en renonçant à l'instantanéité des applications et des modèles d'IA qui, d'un simple scan ou de quelques photos, nous livrent une identité sans nous laisser le temps de grandir. Nous les aimons bien, nos modèles d'IA (celui-ci a d'ailleurs mis la main à la pâte), mais ici, on aimerait rendre le temps au temps.
+
 ### Public visé
 
 - Toute personne souhaitant prendre le temps de comprendre l'identification des champignons ;
@@ -32,7 +34,7 @@ Pour installer l'application et pouvoir l'utiliser hors ligne :
 
 ### Importer la base de données de départ
 
-Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enregistré d'observations vous-même, l'application a besoin d'une base de référence à laquelle comparer vos premières observations. Une base de données synthétique a été créée à cet effet et est disponible dans ce dépôt sous le nom [`ref-synthetique-100.amy`](database\ref-synthetique-100.amy).
+Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enregistré d'observations vous-même, l'application a besoin d'une base de référence à laquelle comparer vos premières observations. Une base de données synthétique a été créée à cet effet et est disponible dans le dossier `database` de ce dépôt : [`database/ref-synthetique-100.amy`](database/ref-synthetique-100.amy).
 
 1. Téléchargez ce fichier sur votre iPad.
 2. Ouvrez l'application et rendez-vous dans l'onglet **Database** (barre supérieure).
@@ -42,11 +44,17 @@ Pour pouvoir identifier quelques espèces dès le début, sans avoir encore enre
 6. Calibrez ensuite le modèle d'identification : appuyez sur la tuile située en haut à droite, puis sur **Calibrate now**.
 7. Vous pouvez maintenant réaliser votre première observation dans l'onglet **Identify** !
 
+### Aller plus loin : la base européenne étendue
+
+Une seconde base de données synthétique, beaucoup plus complète, est également disponible. Elle regroupe les **373 champignons les plus fréquemment rencontrés en Europe**. Elle se trouve elle aussi dans le dossier `database` de ce dépôt : [`database/ref-synthetique-europe-373.amy`](database/ref-synthetique-europe-373.amy).
+
+Elle s'importe exactement de la même manière que la base de départ (étapes 1 à 6 ci-dessus). N'oubliez pas de relancer la calibration du modèle après l'import.
+
 ### Guide d'utilisation
 
 L'application s'articule autour de six onglets : **Identify**, **Register**, **Database**, **Collection**, **Map** et **Sheets**.
 
-#### 1. Identifier
+#### 1. Identify
 
 Cet onglet permet d'identifier le champignon que vous avez sous les yeux.
 
@@ -59,7 +67,7 @@ Cet onglet permet d'identifier le champignon que vous avez sous les yeux.
 
 En cas de fermeture inattendue de l'application, un brouillon est sauvegardé afin que vous puissiez reprendre votre observation sans perdre votre progression.
 
-#### 2. Enregistrer
+#### 2. Register
 
 Cet onglet sert exclusivement à ajouter une nouvelle entrée de référence dans la base de données, qui servira à entraîner le modèle d'identification.
 
@@ -68,7 +76,7 @@ Cet onglet sert exclusivement à ajouter une nouvelle entrée de référence dan
 
 Sa disposition est identique à celle de l'onglet **Identify**, avec en plus des champs non observables sur le terrain (toxicité, etc.), qui ne sont pertinents que lorsque l'espèce est déjà connue.
 
-#### 3. Base de données
+#### 3. Database
 
 Cet onglet permet de consulter et de mettre à jour les bases de données de l'application.
 
@@ -85,13 +93,13 @@ Cet onglet permet de consulter et de mettre à jour les bases de données de l'a
 
 Cet onglet a une vocation purement éducative et ludique. Vous pouvez y suivre le nombre d'observations réalisées, collectionner les champignons comme dans un TCG, débloquer des succès et parcourir votre collection. Des filtres sont disponibles pour une meilleure expérience.
 
-#### 5. Carte
+#### 5. Map
 
 Cet onglet affiche sur une carte toutes les entrées de toutes les bases de données. La carte, volontairement simple, représente le monde uniquement à partir des frontières des pays : elle ne vise pas la précision, mais donne une idée de la répartition géographique des espèces.
 
 Les entrées de référence et les simples observations sont affichées dans des couleurs distinctes. Des filtres sont disponibles à gauche pour affiner l'affichage.
 
-#### 6. Fiches
+#### 6. Sheets
 
 Ce dernier onglet propose une synthèse des données recueillies pour chaque espèce. Toute espèce comptant au moins une entrée, dans n'importe quelle base, dispose de sa propre fiche.
 
@@ -111,6 +119,8 @@ Une fiche résume l'ensemble des données collectées sur l'espèce, avec des st
 **Anatomyco** is an independently developed app, built in collaboration with the AI model Claude. Most illustrations were hand-drawn in Inkscape and Photoshop, inspired by images found in online documentation.
 
 Anatomyco aims to provide a comprehensive description of the macroscopic mushrooms that can be found in nature. It lets any mushroom enthusiast take the time to observe them, learn to recognize them, collect them as in a trading card game (TCG), and ultimately contribute to monitoring fungal species over time.
+
+Anatomyco is also an invitation to get back to nature and see it for what it is. It aims to reconnect us with the natural world, to observe its splendor and beauty, by setting aside the instant answers of apps and AI models that, from a single scan or a few photos, hand us a name without giving us the chance to grow. We do love our AI models (one of them even helped build this app), but here, we would like to take our time.
 
 ### Who is it for?
 
@@ -132,7 +142,7 @@ To install the app for offline use:
 
 ### Importing the starter database
 
-To identify a few species right away, before you have logged any observations yourself, the app needs a reference database to compare your first observations against. A synthetic database has been created for this purpose and is available in this repository as [`ref-synthetique-100.amy`](ref-synthetique-100.amy).
+To identify a few species right away, before you have logged any observations yourself, the app needs a reference database to compare your first observations against. A synthetic database has been created for this purpose and is available in the `database` folder of this repository: [`database/ref-synthetique-100.amy`](database/ref-synthetique-100.amy).
 
 1. Download this file to your iPad.
 2. Open the app and go to the **Database** tab (top bar).
@@ -141,6 +151,12 @@ To identify a few species right away, before you have logged any observations yo
 5. Import it and name it as you wish. We recommend keeping the original name, to make it clear that this database is synthetic and not made of real observations.
 6. Then calibrate the identification model: tap the tile in the top-right corner, then **Calibrate now**.
 7. You can now make your first observation in the **Identify** tab!
+
+### Going further: the extended European database
+
+A second, much larger synthetic database is also available. It covers the **373 mushrooms most frequently encountered in Europe**. It is also located in the `database` folder of this repository: [`database/ref-synthetique-europe-373.amy`](database/ref-synthetique-europe-373.amy).
+
+It is imported exactly like the starter database (steps 1 to 6 above). Remember to recalibrate the model after importing it.
 
 ### User guide
 
