@@ -54,7 +54,7 @@ Elle s'importe exactement de la même manière que la base de départ (étapes 1
 
 L'application s'articule autour de six onglets : **Identify**, **Register**, **Database**, **Collection**, **Map** et **Sheets**.
 
-#### 1. Identify
+#### 1. Identifier
 
 Cet onglet permet d'identifier le champignon que vous avez sous les yeux.
 
@@ -67,7 +67,7 @@ Cet onglet permet d'identifier le champignon que vous avez sous les yeux.
 
 En cas de fermeture inattendue de l'application, un brouillon est sauvegardé afin que vous puissiez reprendre votre observation sans perdre votre progression.
 
-#### 2. Register
+#### 2. Enregistrer
 
 Cet onglet sert exclusivement à ajouter une nouvelle entrée de référence dans la base de données, qui servira à entraîner le modèle d'identification.
 
@@ -76,7 +76,7 @@ Cet onglet sert exclusivement à ajouter une nouvelle entrée de référence dan
 
 Sa disposition est identique à celle de l'onglet **Identify**, avec en plus des champs non observables sur le terrain (toxicité, etc.), qui ne sont pertinents que lorsque l'espèce est déjà connue.
 
-#### 3. Database
+#### 3. Base de données
 
 Cet onglet permet de consulter et de mettre à jour les bases de données de l'application.
 
@@ -93,13 +93,13 @@ Cet onglet permet de consulter et de mettre à jour les bases de données de l'a
 
 Cet onglet a une vocation purement éducative et ludique. Vous pouvez y suivre le nombre d'observations réalisées, collectionner les champignons comme dans un TCG, débloquer des succès et parcourir votre collection. Des filtres sont disponibles pour une meilleure expérience.
 
-#### 5. Map
+#### 5. Carte
 
 Cet onglet affiche sur une carte toutes les entrées de toutes les bases de données. La carte, volontairement simple, représente le monde uniquement à partir des frontières des pays : elle ne vise pas la précision, mais donne une idée de la répartition géographique des espèces.
 
 Les entrées de référence et les simples observations sont affichées dans des couleurs distinctes. Des filtres sont disponibles à gauche pour affiner l'affichage.
 
-#### 6. Sheets
+#### 6. Fiches
 
 Ce dernier onglet propose une synthèse des données recueillies pour chaque espèce. Toute espèce comptant au moins une entrée, dans n'importe quelle base, dispose de sa propre fiche.
 
